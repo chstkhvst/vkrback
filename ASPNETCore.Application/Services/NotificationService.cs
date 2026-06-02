@@ -1,6 +1,7 @@
 ﻿using ASPNETCore.Application.DTO;
 using ASPNETCore.Domain.Entities;
 using ASPNETCore.Domain.Interfaces;
+using ASPNETCore.Infrastructure.Repositories;
 using Microsoft.Extensions.Logging;
 
 namespace ASPNETCore.Application.Services
@@ -9,16 +10,16 @@ namespace ASPNETCore.Application.Services
     {
         private readonly INotificationRepository _notificationRepository;
         private readonly ILogger<NotificationService> _logger;
-        private readonly AttendanceService _attendanceService;
+        private readonly IAttendanceRepositiory _attendanceRepository;
 
         public NotificationService(
             INotificationRepository notificationRepository,
             ILogger<NotificationService> logger,
-            AttendanceService attendanceService)
+            IAttendanceRepositiory attendanceRepository)
         {
             _notificationRepository = notificationRepository;
             _logger = logger;
-            _attendanceService = attendanceService;
+            _attendanceRepository = attendanceRepository;
         }
 
         public async Task<IEnumerable<NotificationDTO>> GetByRecipientIdAsync(string recipientId)
@@ -59,10 +60,9 @@ namespace ASPNETCore.Application.Services
 
         public async Task<IEnumerable<NotificationDTO>> AddRangeAsync(CreateNotificationDTO dto)
         {
-            var attendees = await _attendanceService.GetByEventIdAsync(dto.EventId);
-            
-            var notifications = attendees
-                .Where(a => a != null && !a.IsDeleted && a.AttendanceStatusId == 1)
+            var activeAttendees = await _attendanceRepository.GetActiveByEventIdAsync(dto.EventId);
+
+            var notifications = activeAttendees
                 .Select(a => new Notification
                 {
                     RecipientId = a.UserId,

@@ -89,6 +89,15 @@ namespace ASPNETCore.Application.Services
         }
         public async Task<UserReportDTO> AddAsync(CreateReportDTO dto)
         {
+            if (string.IsNullOrWhiteSpace(dto.ReportReason))
+            {
+                throw new ArgumentException("Report reason cannot be empty");
+            }
+
+            if (dto.ReportReason.Length > 1000)
+            {
+                throw new ArgumentException("Report reason is too long");
+            }
             var entity = new UserReport
             {
                 SenderUserId = dto.SenderUserId,

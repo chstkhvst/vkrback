@@ -52,6 +52,15 @@ namespace ASPNETCore.Application.Services
 
         public async Task<BanDTO> AddAsync(CreateBanDTO dto)
         {
+            if (string.IsNullOrWhiteSpace(dto.BanReason))
+            {
+                throw new ArgumentException("Ban reason cannot be empty");
+            }
+
+            if (dto.BanReason.Length > 1000)
+            {
+                throw new ArgumentException("Ban reason is too long");
+            }
             try
             {
                 var entity = new Ban

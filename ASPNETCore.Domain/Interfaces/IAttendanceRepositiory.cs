@@ -14,6 +14,7 @@ namespace ASPNETCore.Domain.Interfaces
         Task<IEnumerable<EventAttendance>> GetAllAsync();
         Task<IEnumerable<EventAttendance>> GetByUserIdAsync(string userId);
         Task<IEnumerable<EventAttendance>> GetByEventIdAsync(int eventId);
+        Task<IEnumerable<EventAttendance>> GetActiveByEventIdAsync(int eventId);
         Task<EventAttendance> AddAsync(EventAttendance att);
         Task<EventAttendance> UpdateAsync(EventAttendance att);
         Task DeleteAsync(int id);

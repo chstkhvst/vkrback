@@ -1,11 +1,14 @@
 ﻿using ASPNETCore.Application.DTO;
+using ASPNETCore.Application.Model;
 using ASPNETCore.Domain.Entities;
 using ASPNETCore.Domain.Interfaces;
 using ASPNETCore.Infrastructure.Repositories;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using System.Globalization;
+using System.Net.Http.Json;
 
 namespace ASPNETCore.Application.Services
 {
@@ -180,13 +183,106 @@ namespace ASPNETCore.Application.Services
         }
         public async Task<VolunteerEventDTO> AddAsync(CreateVolunteerEventDTO dto, string userId, IWebHostEnvironment env)
         {
+            // Название
+            if (string.IsNullOrWhiteSpace(dto.Name))
+                throw new Exception("Название обязательно для заполнения");
+
+            var trimmedName = dto.Name.Trim();
+
+            if (trimmedName.Length < 3)
+                throw new Exception("Название должно содержать минимум 3 символа");
+
+            if (trimmedName.Length > 100)
+                throw new Exception("Название не должно превышать 100 символов");
+
+            // Описание
+            if (!string.IsNullOrEmpty(dto.Description) && dto.Description.Length > 1000)
+                throw new Exception("Описание не должно превышать 1000 символов");
+
+            // Категория
+            if (dto.EventCategoryId <= 0 || dto.EventCategoryId >7)
+                throw new Exception("Некорректная категория");
+
+            // Город
+            if (dto.CityId <= 0)
+                throw new Exception("Выберите город");
+
+            // Адрес
+            if (string.IsNullOrWhiteSpace(dto.Address))
+                throw new Exception("Адрес обязателен");
+
+            // Координаты
+            if (string.IsNullOrWhiteSpace(dto.Lat) ||
+                string.IsNullOrWhiteSpace(dto.Lng))
+            {
+                throw new Exception("Необходимо указать координаты");
+            }
+
+            if (!double.TryParse(dto.Lat, NumberStyles.Any, CultureInfo.InvariantCulture, out var lat) ||
+                !double.TryParse(dto.Lng, NumberStyles.Any, CultureInfo.InvariantCulture, out var lng))
+            {
+                throw new Exception("Некорректные координаты");
+            }
+
+            // Проверка РФ (примерные границы)
+            if (lat < 41 || lat > 82 || lng < 19 || lng > 191)
+                throw new Exception("Location must be within Russia");
+
+            // Дата мероприятия
+            if (dto.EventDateTime == null)
+                throw new Exception("Дата и время обязательны");
+
+            var eventDate = dto.EventDateTime.Value;
+
+            if (eventDate.Date < DateTime.Now.Date)
+                throw new Exception("Дата мероприятия не может быть раньше сегодняшнего дня");
+
+            // Лимит участников
+            if (dto.ParticipantsLimit < 1 || dto.ParticipantsLimit > 200)
+                throw new Exception("Лимит участников должен быть от 1 до 200");
+
+            // Баллы
+            if (dto.EventPoints != 0)
+            {
+                if (dto.EventPoints < 10 || dto.EventPoints > 100)
+                    throw new Exception("Количество баллов должно быть от 10 до 100");
+            }
+
+            // Изображение
+            if (dto.Image != null && dto.Image.Length > 0)
+            {
+                // Размер <= 5 МБ
+                if (dto.Image.Length > 5 * 1024 * 1024)
+                    throw new Exception("Размер изображения не должен превышать 5MB");
+
+                var allowedExtensions = new[]
+                {
+                    ".jpg",
+                    ".jpeg",
+                    ".png",
+                    ".webp",
+                    ".bmp"
+                };
+
+                var extension = Path.GetExtension(dto.Image.FileName).ToLowerInvariant();
+
+                if (!allowedExtensions.Contains(extension))
+                    throw new Exception("Недопустимый формат изображения");
+
+                if (dto.Image.ContentType == null ||
+                    !dto.Image.ContentType.StartsWith("image/"))
+                {
+                    throw new Exception("Файл не является изображением");
+                }
+            }
+
             var entity = new VolunteerEvent
             {
-                Name = dto.Name,
+                Name = trimmedName,
                 Description = dto.Description,
-                Lat = double.Parse(dto.Lat, CultureInfo.InvariantCulture),
-                Lng = double.Parse(dto.Lng, CultureInfo.InvariantCulture),
-                Address = dto.Address,
+                Lat = lat,
+                Lng = lng,
+                Address = dto.Address.Trim(),
                 EventDateTime = dto.EventDateTime?.ToLocalTime(),
                 EventPoints = dto.EventPoints,
                 ParticipantsLimit = dto.ParticipantsLimit,
@@ -368,6 +464,29 @@ namespace ASPNETCore.Application.Services
                 _logger.LogError(ex, $"Error updating event {dto.Id} by organizer");
                 throw;
             }
+        }
+        public async Task<List<GeocodeResult>> Geocode(string query)
+        {
+            var url = $"https://nominatim.openstreetmap.org/search?format=json&q={query}";
+
+            using var httpClient = new HttpClient();
+            httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("vkr-localhost-volunteer");
+
+            var result = await httpClient.GetFromJsonAsync<List<GeocodeResult>>(url);
+            return result;
+        }
+        public async Task<GeocodeResult> ReverseGeocode(double lat, double lon)
+        {
+            var url = $"https://nominatim.openstreetmap.org/reverse?format=json&addressdetails=1&lat={lat.ToString(CultureInfo.InvariantCulture)}&lon={lon.ToString(CultureInfo.InvariantCulture)}";
+            using var httpClient = new HttpClient();
+            httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("vkr-localhost-volunteer");
+
+            var result = await httpClient.GetFromJsonAsync<GeocodeResult>(url);
+            if (result?.address?.country_code != "ru")
+            {
+                throw new Exception("Location must be within Russia");
+            }
+            return result;
         }
         public async Task DeleteAsync(int id)
         {

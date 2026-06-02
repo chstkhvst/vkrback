@@ -39,6 +39,49 @@ namespace ASPNETCore.Application.Services
 
         public async Task<IdentityResult> Register(RegisterModel model)
         {
+            // FullName validation
+            if (string.IsNullOrWhiteSpace(model.FullName) ||
+                model.FullName.Length < 2 ||
+                model.FullName.Length > 100 ||
+                !System.Text.RegularExpressions.Regex.IsMatch(
+                    model.FullName,
+                    @"^[a-zA-Zа-яА-ЯёЁ\s\-]+$"))
+            {
+                return IdentityResult.Failed(new IdentityError
+                {
+                    Description = "Invalid full name"
+                });
+            }
+
+            // Organizer validation
+            if (!string.IsNullOrWhiteSpace(model.OrganizationName))
+            {
+                // OrganizationName validation
+                if (model.OrganizationName.Length < 3 ||
+                    model.OrganizationName.Length > 200 ||
+                    !System.Text.RegularExpressions.Regex.IsMatch(
+                        model.OrganizationName,
+                        @"^[a-zA-Zа-яА-ЯёЁ0-9\s\-.№""]+$"))
+                {
+                    return IdentityResult.Failed(new IdentityError
+                    {
+                        Description = "Invalid organization name"
+                    });
+                }
+
+                // OGRN validation
+                if (string.IsNullOrWhiteSpace(model.Ogrn) ||
+                    !System.Text.RegularExpressions.Regex.IsMatch(
+                        model.Ogrn,
+                        @"^\d{13}$"))
+                {
+                    return IdentityResult.Failed(new IdentityError
+                    {
+                        Description = "Invalid OGRN"
+                    });
+                }
+            }
+
             var user = new User
             {
                 UserName = model.UserName,
@@ -54,6 +97,7 @@ namespace ASPNETCore.Application.Services
             if (!string.IsNullOrEmpty(model.OrganizationName))
             {
                 await _userManager.AddToRoleAsync(user, "organizer");
+
                 user.OrganizerProfile = new OrganizerProfile
                 {
                     UserId = user.Id,

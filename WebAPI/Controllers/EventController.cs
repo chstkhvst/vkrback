@@ -183,29 +183,38 @@ namespace WebAPI.Controllers
         [HttpGet("geocode")]
         public async Task<ActionResult<List<GeocodeResult>>> Geocode(string query)
         {
-            var url = $"https://nominatim.openstreetmap.org/search?format=json&q={query}";
+            //var url = $"https://nominatim.openstreetmap.org/search?format=json&q={query}";
 
-            using var httpClient = new HttpClient();
-            httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("vkr-localhost-volunteer");
+            //using var httpClient = new HttpClient();
+            //httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("vkr-localhost-volunteer");
 
-            var result = await httpClient.GetFromJsonAsync<List<GeocodeResult>>(url);
+            //var result = await httpClient.GetFromJsonAsync<List<GeocodeResult>>(url);
+            var result = await _eventService.Geocode(query);
 
             return Ok(result);
         }
         [HttpGet("reverse-geocode")]
         public async Task<ActionResult<GeocodeResult>> ReverseGeocode(double lat, double lon)
         {
-            //var url = $"https://nominatim.openstreetmap.org/reverse?format=json&lat={lat.ToString(CultureInfo.InvariantCulture)}&lon={lon.ToString(CultureInfo.InvariantCulture)}";
-            var url = $"https://nominatim.openstreetmap.org/reverse?format=json&addressdetails=1&lat={lat.ToString(CultureInfo.InvariantCulture)}&lon={lon.ToString(CultureInfo.InvariantCulture)}";
-            using var httpClient = new HttpClient();
-            httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("vkr-localhost-volunteer");
+            ////var url = $"https://nominatim.openstreetmap.org/reverse?format=json&lat={lat.ToString(CultureInfo.InvariantCulture)}&lon={lon.ToString(CultureInfo.InvariantCulture)}";
+            //var url = $"https://nominatim.openstreetmap.org/reverse?format=json&addressdetails=1&lat={lat.ToString(CultureInfo.InvariantCulture)}&lon={lon.ToString(CultureInfo.InvariantCulture)}";
+            //using var httpClient = new HttpClient();
+            //httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("vkr-localhost-volunteer");
 
-            var result = await httpClient.GetFromJsonAsync<GeocodeResult>(url);
-            if (result?.address?.country_code != "ru")
+            //var result = await httpClient.GetFromJsonAsync<GeocodeResult>(url);
+            //if (result?.address?.country_code != "ru")
+            //{
+            //    return BadRequest("Location must be within Russia");
+            //}
+            try
+            {
+                var result = await _eventService.ReverseGeocode(lat, lon);
+                return Ok(result);
+            }
+            catch (Exception ex) when (ex.Message == "Location must be within Russia")
             {
                 return BadRequest("Location must be within Russia");
             }
-            return Ok(result);
         }
         [HttpPost("[action]")]
         public async Task<ActionResult<VolunteerEventDTO>> CreateEvent(

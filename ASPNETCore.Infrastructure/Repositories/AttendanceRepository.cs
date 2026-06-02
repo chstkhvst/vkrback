@@ -64,6 +64,21 @@ namespace ASPNETCore.Infrastructure.Repositories
                 .AsNoTracking()
                 .ToListAsync();
         }
+        public async Task<IEnumerable<EventAttendance?>> GetActiveByEventIdAsync(int eventId)
+        {
+            return await _context.EventAttendances
+                .Include(a => a.User)
+                    .ThenInclude(u => u.VolunteerProfile)
+                .Include(a => a.User)
+                    .ThenInclude(u => u.OrganizerProfile)
+                .Include(a => a.AttendanceStatus)
+                .Where(a => a.EventId == eventId
+                            && !a.IsDeleted
+                            && a.AttendanceStatusId == 1) 
+                .OrderByDescending(a => a.Id)
+                .AsNoTracking()
+                .ToListAsync();
+        }
 
         public async Task<EventAttendance?> GetByUserAndEventAsync(string userId, int eventId)
         {
