@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using System.Globalization;
 using System.Net.Http.Json;
+using Microsoft.Extensions.Configuration;
 
 namespace ASPNETCore.Application.Services
 {
@@ -17,12 +18,14 @@ namespace ASPNETCore.Application.Services
         private readonly IEventRepository _eventRepository;
         private readonly IAttendanceRepositiory _attRepository;
         private readonly ILogger<EventService> _logger;
+        private readonly IConfiguration _configuration;
 
-        public EventService(IEventRepository eventRepository, IAttendanceRepositiory attRepository, ILogger<EventService> logger)
+        public EventService(IEventRepository eventRepository, IAttendanceRepositiory attRepository, ILogger<EventService> logger, IConfiguration configuration)
         {
             _eventRepository = eventRepository;
             _attRepository = attRepository;
             _logger = logger;
+            _configuration = configuration;
         }
 
         public async Task<IEnumerable<VolunteerEventDTO>> GetAllAsync()
@@ -181,6 +184,51 @@ namespace ASPNETCore.Application.Services
             return entities
                 .Select(a => new VolunteerEventDTO(a!));
         }
+        private async Task<bool> IsContentFlaggedAsync(byte[]? imageBytes, string? fileName, string textToCheck)
+        {
+            var apiKey = _configuration["OpenAI:ApiKey"];
+            if (string.IsNullOrEmpty(apiKey))
+            {
+                _logger.LogWarning("OpenAI API key not configured, skipping moderation");
+                return false;
+            }
+
+            using var http = new HttpClient();
+            http.DefaultRequestHeaders.Authorization =
+                new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", apiKey);
+
+            var inputList = new List<object>();
+
+            if (!string.IsNullOrWhiteSpace(textToCheck))
+                inputList.Add(new { type = "text", text = textToCheck });
+
+            if (imageBytes != null && fileName != null)
+            {
+                var ext = Path.GetExtension(fileName).TrimStart('.').ToLowerInvariant();
+                if (ext == "jpg") ext = "jpeg";
+                var imageUrl = $"data:image/{ext};base64,{Convert.ToBase64String(imageBytes)}";
+                inputList.Add(new { type = "image_url", image_url = new { url = imageUrl } });
+            }
+
+            if (inputList.Count == 0) return false;
+
+            var payload = new
+            {
+                model = "omni-moderation-latest",
+                input = inputList
+            };
+
+            var resp = await http.PostAsJsonAsync("https://api.openai.com/v1/moderations", payload);
+
+            if (!resp.IsSuccessStatusCode)
+            {
+                var body = await resp.Content.ReadAsStringAsync();
+                throw new Exception($"OpenAI moderation failed: {resp.StatusCode} {body}");
+            }
+
+            var json = await resp.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+            return json.GetProperty("results")[0].GetProperty("flagged").GetBoolean();
+        }
         public async Task<VolunteerEventDTO> AddAsync(CreateVolunteerEventDTO dto, string userId, IWebHostEnvironment env)
         {
             // Название
@@ -248,32 +296,76 @@ namespace ASPNETCore.Application.Services
                     throw new Exception("Количество баллов должно быть от 10 до 100");
             }
 
-            // Изображение
+            //// Изображение
+            //if (dto.Image != null && dto.Image.Length > 0)
+            //{
+            //    // Размер <= 5 МБ
+            //    if (dto.Image.Length > 5 * 1024 * 1024)
+            //        throw new Exception("Размер изображения не должен превышать 5MB");
+
+            //    var allowedExtensions = new[]
+            //    {
+            //        ".jpg",
+            //        ".jpeg",
+            //        ".png",
+            //        ".webp",
+            //        ".bmp"
+            //    };
+
+            //    var extension = Path.GetExtension(dto.Image.FileName).ToLowerInvariant();
+
+            //    if (!allowedExtensions.Contains(extension))
+            //        throw new Exception("Недопустимый формат изображения");
+
+            //    if (dto.Image.ContentType == null ||
+            //        !dto.Image.ContentType.StartsWith("image/"))
+            //    {
+            //        throw new Exception("Файл не является изображением");
+            //    }
+            //}
+            byte[]? imageBytes = null;
+
             if (dto.Image != null && dto.Image.Length > 0)
             {
                 // Размер <= 5 МБ
                 if (dto.Image.Length > 5 * 1024 * 1024)
                     throw new Exception("Размер изображения не должен превышать 5MB");
 
-                var allowedExtensions = new[]
-                {
-                    ".jpg",
-                    ".jpeg",
-                    ".png",
-                    ".webp",
-                    ".bmp"
-                };
-
+                var allowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".webp", ".bmp" };
                 var extension = Path.GetExtension(dto.Image.FileName).ToLowerInvariant();
-
                 if (!allowedExtensions.Contains(extension))
                     throw new Exception("Недопустимый формат изображения");
 
-                if (dto.Image.ContentType == null ||
-                    !dto.Image.ContentType.StartsWith("image/"))
-                {
+                if (dto.Image.ContentType == null || !dto.Image.ContentType.StartsWith("image/"))
                     throw new Exception("Файл не является изображением");
+
+                // читаем один раз в память
+                using (var ms = new MemoryStream())
+                {
+                    await dto.Image.CopyToAsync(ms);
+                    imageBytes = ms.ToArray();
                 }
+
+            }
+            // AI-проверка (fail-open: при ошибке пропускаем)
+            try
+            {
+                var textToCheck = $"{trimmedName} {dto.Description}";
+                var flagged = await IsContentFlaggedAsync(
+                    imageBytes,
+                    dto.Image?.FileName,
+                    textToCheck);
+
+                if (flagged)
+                    throw new Exception("Текст или изображение содержит неприемлемый контент. Пожалуйста, измените и попробуйте снова.");
+            }
+            catch (Exception ex) when (ex.Message.Contains("неприемлемый контент"))
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "AI moderation failed, skipping check");
             }
 
             var entity = new VolunteerEvent
@@ -295,10 +387,9 @@ namespace ASPNETCore.Application.Services
             };
 
             // изображение
-            if (dto.Image != null && dto.Image.Length > 0)
+            if (imageBytes != null && dto.Image != null)
             {
                 var uploadsFolder = env.WebRootPath;
-
                 if (!Directory.Exists(uploadsFolder))
                     Directory.CreateDirectory(uploadsFolder);
 
@@ -307,7 +398,7 @@ namespace ASPNETCore.Application.Services
 
                 using (var stream = new FileStream(filePath, FileMode.Create))
                 {
-                    await dto.Image.CopyToAsync(stream);
+                    await stream.WriteAsync(imageBytes, 0, imageBytes.Length);
                 }
 
                 entity.ImagePath = $"/{uniqueFileName}";
@@ -318,39 +409,6 @@ namespace ASPNETCore.Application.Services
             return new VolunteerEventDTO(created);
         }
 
-        //public async Task<VolunteerEventDTO> UpdateAsync(VolunteerEventDTO dto)
-        //{
-        //    var entity = new VolunteerEvent
-        //    {
-        //        Id = dto.Id,
-        //        Name = dto.Name,
-        //        Description = dto.Description,
-        //        Lat = dto.Lat,
-        //        Lng = dto.Lng,
-        //        Address = dto.Address,
-        //        EventDateTime = dto.EventDateTime?.ToLocalTime(),
-        //        EventPoints = dto.EventPoints,
-        //        ParticipantsLimit = dto.ParticipantsLimit,
-        //        ImagePath = dto.ImagePath,
-        //        EventCategoryId = dto.EventCategoryId,
-        //        EventStatusId = dto.EventStatusId,
-        //        CityId = dto.CityId,
-        //        UserId = dto.UserId,
-        //        ModeratedByUserId = dto.ModeratedByUserId,
-        //        IsDeleted = dto.IsDeleted
-        //    };
-
-        //    try
-        //    {
-        //        var updated = await _eventRepository.UpdateAsync(entity);
-        //        return new VolunteerEventDTO(updated);
-        //    }
-        //    catch (Exception ex)
-        //    {
-        //        _logger.LogError(ex, $"Error updating event {dto.Id}");
-        //        throw;
-        //    }
-        //}
         public async Task<VolunteerEventDTO> UpdateByModeratorAsync(VolunteerEventDTO dto)
         {
             var entity = new VolunteerEvent

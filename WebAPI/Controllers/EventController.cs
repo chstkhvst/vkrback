@@ -231,9 +231,16 @@ namespace WebAPI.Controllers
             if (string.IsNullOrEmpty(userId))
                 return Unauthorized("Пользователь не авторизован");
 
-            var created = await _eventService.AddAsync(dto,userId, _env);
-
-            return Ok(created);
+            try
+            {
+                var created = await _eventService.AddAsync(dto, userId, _env);
+                return Ok(created);
+            }
+            catch (Exception ex)
+            {
+                //400 Bad Request с чистым текстом
+                return BadRequest(ex.Message);
+            }
         }
 
         [HttpPut("update-moderator/{id}")]
