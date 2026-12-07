@@ -54,6 +54,20 @@ namespace WebAPI.Controllers
             }
         }
 
+        [HttpGet("/api/comments/user/{userId}")]
+        public async Task<ActionResult<IEnumerable<EventCommentDTO>>> GetUserComments(string userId)
+        {
+            try
+            {
+                var comments = await _commentService.GetCommentsByUserIdAsync(userId);
+                return Ok(comments);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
         [HttpDelete("{commentId}")]
         [Authorize]
         public async Task<IActionResult> DeleteComment(int eventId, int commentId)

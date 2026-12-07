@@ -79,6 +79,11 @@ namespace ASPNETCore.Application.Services
 
             return new EventCommentDTO(fullComment!);
         }
+        public async Task<IEnumerable<EventCommentDTO>> GetCommentsByUserIdAsync(string userId)
+        {
+            var comments = await _commentRepository.GetByUserIdAsync(userId);
+            return comments.Select(c => new EventCommentDTO(c));
+        }
 
         public async Task DeleteCommentAsync(int commentId, string userId, bool isModerator)
         {

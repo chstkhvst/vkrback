@@ -20,6 +20,10 @@ namespace ASPNETCore.Application.DTO
             {
                 User = new UserDTO(entity.User); 
             }
+            if (entity.VolunteerEvent != null)
+            {
+                EventName = entity.VolunteerEvent.Name;
+            }
         }
 
         public int Id { get; set; }
@@ -27,6 +31,7 @@ namespace ASPNETCore.Application.DTO
         public DateTime CreatedAt { get; set; }
         public int EventId { get; set; }
         public string UserId { get; set; }
+        public string? EventName { get; set; }
 
         public UserDTO? User { get; set; } 
     }

@@ -42,6 +42,8 @@ namespace ASPNETCore.Infrastructure.Repositories
                 .Include(u => u.OrganizerProfile)
                 .Include(u => u.Bans.OrderByDescending(b => b.CreatedAt))
                 .Include(u => u.UserReports)
+                .Include(u => u.EventComments) 
+                    .ThenInclude(c => c.VolunteerEvent)
                 .FirstOrDefaultAsync(u => u.Id == id && !u.IsDeleted);
         }
 

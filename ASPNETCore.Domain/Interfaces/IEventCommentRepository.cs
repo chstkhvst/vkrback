@@ -8,5 +8,6 @@ namespace ASPNETCore.Domain.Interfaces
         Task<IEnumerable<EventComment>> GetByEventIdAsync(int eventId);
         Task<EventComment> AddAsync(EventComment comment);
         Task SoftDeleteAsync(int id);
+        Task<IEnumerable<EventComment>> GetByUserIdAsync(string userId);
     }
 }

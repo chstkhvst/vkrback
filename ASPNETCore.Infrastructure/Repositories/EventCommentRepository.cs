@@ -40,6 +40,15 @@ namespace ASPNETCore.Infrastructure.Repositories
             await _context.SaveChangesAsync();
             return comment;
         }
+        public async Task<IEnumerable<EventComment>> GetByUserIdAsync(string userId)
+        {
+            return await _context.EventComments
+                .Include(c => c.VolunteerEvent) 
+                .Where(c => c.UserId == userId && !c.IsDeleted)
+                .OrderByDescending(c => c.CreatedAt)
+                .AsNoTracking()
+                .ToListAsync();
+        }
 
         public async Task SoftDeleteAsync(int id)
         {

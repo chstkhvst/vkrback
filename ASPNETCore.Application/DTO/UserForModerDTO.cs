@@ -24,7 +24,7 @@ namespace ASPNETCore.Application.DTO
             Email = entity.Email;
             Bans = entity.Bans != null ? entity.Bans.Select(b => new BanDTO(b)).ToList() : new List<BanDTO>();
             UserReports = entity.UserReports != null ? entity.UserReports.Select(r => new UserReportDTO(r)).ToList() : new List<UserReportDTO>();
-
+            Comments = entity.EventComments != null ? entity.EventComments.Select(c => new EventCommentDTO(c)).ToList(): new List<EventCommentDTO>();
         }
         public string Id { get; set; }
         public string? UserName { get; set; }
@@ -36,6 +36,7 @@ namespace ASPNETCore.Application.DTO
         public OrganizerProfileDTO? OrganizerProfile { get; set; }
         public ICollection<BanDTO> Bans { get; set; }
         public ICollection<UserReportDTO> UserReports { get; set; }
+        public ICollection<EventCommentDTO> Comments { get; set; } = new List<EventCommentDTO>();
 
     }
 }
