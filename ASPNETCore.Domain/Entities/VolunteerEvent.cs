@@ -32,5 +32,8 @@ namespace ASPNETCore.Domain.Entities
 
         [JsonIgnore]
         public ICollection<Notification> Notifications { get; set; }
+
+        [JsonIgnore]
+        public virtual ICollection<EventComment> Comments { get; set; }
     }
 }

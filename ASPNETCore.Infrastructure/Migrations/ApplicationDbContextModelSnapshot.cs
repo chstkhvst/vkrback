@@ -156,6 +156,40 @@ namespace ASPNETCore.Infrastructure.Migrations
                     b.ToTable("EventCategories");
                 });
 
+            modelBuilder.Entity("ASPNETCore.Domain.Entities.EventComment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("EventId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EventId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("EventComments");
+                });
+
             modelBuilder.Entity("ASPNETCore.Domain.Entities.EventStatus", b =>
                 {
                     b.Property<int>("Id")
@@ -691,6 +725,25 @@ namespace ASPNETCore.Infrastructure.Migrations
                     b.Navigation("VolunteerEvent");
                 });
 
+            modelBuilder.Entity("ASPNETCore.Domain.Entities.EventComment", b =>
+                {
+                    b.HasOne("ASPNETCore.Domain.Entities.VolunteerEvent", "VolunteerEvent")
+                        .WithMany("Comments")
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ASPNETCore.Domain.Entities.User", "User")
+                        .WithMany("EventComments")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("User");
+
+                    b.Navigation("VolunteerEvent");
+                });
+
             modelBuilder.Entity("ASPNETCore.Domain.Entities.Notification", b =>
                 {
                     b.HasOne("ASPNETCore.Domain.Entities.VolunteerEvent", "VolunteerEvent")
@@ -909,6 +962,8 @@ namespace ASPNETCore.Infrastructure.Migrations
 
                     b.Navigation("EventAttendance");
 
+                    b.Navigation("EventComments");
+
                     b.Navigation("Notifications");
 
                     b.Navigation("OrganizedEvents");
@@ -923,6 +978,8 @@ namespace ASPNETCore.Infrastructure.Migrations
             modelBuilder.Entity("ASPNETCore.Domain.Entities.VolunteerEvent", b =>
                 {
                     b.Navigation("Attendees");
+
+                    b.Navigation("Comments");
 
                     b.Navigation("Notifications");
                 });

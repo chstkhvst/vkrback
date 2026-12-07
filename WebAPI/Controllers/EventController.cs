@@ -238,8 +238,7 @@ namespace WebAPI.Controllers
             }
             catch (Exception ex)
             {
-                //400 Bad Request с чистым текстом
-                return BadRequest(ex.Message);
+                return BadRequest(new { message = ex.Message });
             }
         }
 

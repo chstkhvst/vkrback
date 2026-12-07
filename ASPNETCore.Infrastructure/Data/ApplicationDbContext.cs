@@ -8,6 +8,7 @@ namespace ASPNETCore.Infrastructure.Data
     {
         public DbSet<VolunteerEvent> VolunteerEvents { get; set; }
         public DbSet<EventAttendance> EventAttendances { get; set; }
+        public DbSet<EventComment> EventComments { get; set; }
         public DbSet<EventCategory> EventCategories { get; set; }
         public DbSet<EventStatus> EventStatuses { get; set; }
         public DbSet<AttendanceStatus> AttendanceStatuses { get; set; }
@@ -94,6 +95,20 @@ namespace ASPNETCore.Infrastructure.Data
                 .WithMany(c => c.VEvents)
                 .HasForeignKey(e => e.CityId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            // EventComment - Event
+            modelBuilder.Entity<EventComment>()
+                .HasOne(c => c.VolunteerEvent)
+                .WithMany(e => e.Comments)
+                .HasForeignKey(c => c.EventId)
+                .OnDelete(DeleteBehavior.Cascade); // комменты удаляются с ивентом
+
+            // EventComment - User
+            modelBuilder.Entity<EventComment>()
+                .HasOne(c => c.User)
+                .WithMany(u => u.EventComments)
+                .HasForeignKey(c => c.UserId)
+                .OnDelete(DeleteBehavior.Restrict); 
 
             // VolunteerProfile 1:1
             modelBuilder.Entity<VolunteerProfile>()
@@ -189,6 +204,7 @@ namespace ASPNETCore.Infrastructure.Data
             modelBuilder.Entity<ReportStatus>().HasQueryFilter(e => !e.IsDeleted);
             modelBuilder.Entity<UserReport>().HasQueryFilter(e => !e.IsDeleted);
             modelBuilder.Entity<Ban>().HasQueryFilter(e => !e.IsDeleted);
+            modelBuilder.Entity<EventComment>().HasQueryFilter(e => !e.IsDeleted);
         }
     }
 }
