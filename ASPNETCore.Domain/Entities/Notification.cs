@@ -17,5 +17,7 @@ namespace ASPNETCore.Domain.Entities
         public DateTime CreatedAt { get; set; }
         public int? EventId { get; set; }
         public VolunteerEvent? VolunteerEvent { get; set; }
+        public int? TicketId { get; set; }
+        public SupportTicket? SupportTicket { get; set; }
     }
 }

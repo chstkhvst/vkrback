@@ -27,6 +27,8 @@ namespace ASPNETCore.Infrastructure.Data
 
         public DbSet<Notification> Notifications { get; set; }
 
+        public DbSet<SupportTicket> SupportTickets { get; set; }
+
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options) { }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -192,6 +194,26 @@ namespace ASPNETCore.Infrastructure.Data
                 .HasForeignKey(n => n.TypeId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            // Notification - SupportTicket
+            modelBuilder.Entity<Notification>()
+                .HasOne(n => n.SupportTicket)
+                .WithMany()
+                .HasForeignKey(n => n.TicketId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            // SupportTicket - Sender 
+            modelBuilder.Entity<SupportTicket>()
+                .HasOne(t => t.Sender)
+                .WithMany(u => u.SentTickets)
+                .HasForeignKey(t => t.SenderId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // SupportTicket - ResolvedByUser 
+            modelBuilder.Entity<SupportTicket>()
+                .HasOne(t => t.ResolvedByUser)
+                .WithMany(u => u.ResolvedTickets)
+                .HasForeignKey(t => t.ResolvedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
             //soft delete фильтры
             modelBuilder.Entity<VolunteerEvent>().HasQueryFilter(e => !e.IsDeleted);
             modelBuilder.Entity<EventAttendance>().HasQueryFilter(e => !e.IsDeleted);

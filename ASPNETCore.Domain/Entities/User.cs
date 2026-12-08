@@ -33,5 +33,11 @@ namespace ASPNETCore.Domain.Entities
 
         [JsonIgnore]
         public virtual ICollection<EventComment> EventComments { get; set; }
+
+        [JsonIgnore]
+        public virtual ICollection<SupportTicket> SentTickets { get; set; } 
+
+        [JsonIgnore]
+        public virtual ICollection<SupportTicket> ResolvedTickets { get; set; } 
     }
 }

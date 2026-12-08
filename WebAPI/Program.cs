@@ -29,6 +29,8 @@ builder.Services.AddScoped<ICatalogRepository, CatalogRepository>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
 builder.Services.AddScoped<IEventCommentRepository, EventCommentRepository>();
+builder.Services.AddScoped<ISupportTicketRepository, SupportTicketRepository>();
+builder.Services.AddScoped<SupportTicketService>();
 builder.Services.AddScoped<CatalogService>();
 builder.Services.AddScoped<AccountService>();
 builder.Services.AddScoped<AttendanceService>();

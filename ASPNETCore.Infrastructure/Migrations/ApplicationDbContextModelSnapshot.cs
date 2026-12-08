@@ -235,6 +235,9 @@ namespace ASPNETCore.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");
 
+                    b.Property<int?>("TicketId")
+                        .HasColumnType("int");
+
                     b.Property<int>("TypeId")
                         .HasColumnType("int");
 
@@ -243,6 +246,8 @@ namespace ASPNETCore.Infrastructure.Migrations
                     b.HasIndex("EventId");
 
                     b.HasIndex("RecipientId");
+
+                    b.HasIndex("TicketId");
 
                     b.HasIndex("TypeId");
 
@@ -308,6 +313,46 @@ namespace ASPNETCore.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("ReportStatuses");
+                });
+
+            modelBuilder.Entity("ASPNETCore.Domain.Entities.SupportTicket", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsResolved")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ModeratorResponse")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ResolvedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ResolvedByUserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("SenderId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ResolvedByUserId");
+
+                    b.HasIndex("SenderId");
+
+                    b.ToTable("SupportTickets");
                 });
 
             modelBuilder.Entity("ASPNETCore.Domain.Entities.User", b =>
@@ -757,6 +802,11 @@ namespace ASPNETCore.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("ASPNETCore.Domain.Entities.SupportTicket", "SupportTicket")
+                        .WithMany()
+                        .HasForeignKey("TicketId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("ASPNETCore.Domain.Entities.NotificationType", "NotificationType")
                         .WithMany()
                         .HasForeignKey("TypeId")
@@ -766,6 +816,8 @@ namespace ASPNETCore.Infrastructure.Migrations
                     b.Navigation("NotificationType");
 
                     b.Navigation("Recipient");
+
+                    b.Navigation("SupportTicket");
 
                     b.Navigation("VolunteerEvent");
                 });
@@ -779,6 +831,24 @@ namespace ASPNETCore.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("ASPNETCore.Domain.Entities.SupportTicket", b =>
+                {
+                    b.HasOne("ASPNETCore.Domain.Entities.User", "ResolvedByUser")
+                        .WithMany("ResolvedTickets")
+                        .HasForeignKey("ResolvedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("ASPNETCore.Domain.Entities.User", "Sender")
+                        .WithMany("SentTickets")
+                        .HasForeignKey("SenderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ResolvedByUser");
+
+                    b.Navigation("Sender");
                 });
 
             modelBuilder.Entity("ASPNETCore.Domain.Entities.UserReport", b =>
@@ -969,6 +1039,10 @@ namespace ASPNETCore.Infrastructure.Migrations
                     b.Navigation("OrganizedEvents");
 
                     b.Navigation("OrganizerProfile");
+
+                    b.Navigation("ResolvedTickets");
+
+                    b.Navigation("SentTickets");
 
                     b.Navigation("UserReports");
 
