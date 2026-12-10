@@ -22,7 +22,7 @@ namespace ASPNETCore.Infrastructure.Repositories
                 .FirstOrDefaultAsync(t => t.Id == id );
         }
 
-        public async Task<IEnumerable<SupportTicket>> GetAllAsync(bool onlyActive = true)
+        public async Task<IEnumerable<SupportTicket>> GetAllAsync(bool onlyActive = true, string? search = null)
         {
             var query = _context.SupportTickets
                 .Include(t => t.Sender)
@@ -30,7 +30,16 @@ namespace ASPNETCore.Infrastructure.Repositories
                 .AsNoTracking();
 
             if (onlyActive)
+            {
                 query = query.Where(t => !t.IsResolved);
+            }
+
+            // Поиск по нику отправителя
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var term = search.Trim().ToLower();
+                query = query.Where(t => t.Sender.UserName.ToLower().Contains(term));
+            }
 
             return await query
                 .OrderByDescending(t => t.CreatedAt)

@@ -37,9 +37,11 @@ namespace WebAPI.Controllers
 
         [HttpGet("tickets")]
         [Authorize(Roles = "moderator")]
-        public async Task<ActionResult<IEnumerable<SupportTicketDTO>>> GetAllTickets()
+        public async Task<ActionResult<IEnumerable<SupportTicketDTO>>> GetAllTickets(
+            [FromQuery] bool onlyActive = true,
+            [FromQuery] string? search = null)
         {
-            var tickets = await _ticketService.GetAllTicketsAsync();
+            var tickets = await _ticketService.GetAllTicketsAsync(onlyActive, search);
             return Ok(tickets);
         }
 

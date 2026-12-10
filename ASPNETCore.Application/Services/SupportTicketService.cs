@@ -27,9 +27,9 @@ namespace ASPNETCore.Application.Services
             _configuration = configuration;
         }
 
-        public async Task<IEnumerable<SupportTicketDTO>> GetAllTicketsAsync()
+        public async Task<IEnumerable<SupportTicketDTO>> GetAllTicketsAsync(bool onlyActive = true, string? search = null)
         {
-            var tickets = await _ticketRepository.GetAllAsync();
+            var tickets = await _ticketRepository.GetAllAsync(onlyActive, search);
             return tickets.Select(t => new SupportTicketDTO(t));
         }
         public async Task<SupportTicketDTO?> GetTicketByIdAsync(int id)
